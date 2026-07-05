@@ -11,7 +11,16 @@ class DocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Document
         fields = "__all__"
-        read_only_fields = ("created_by", "workspace", "created_at", "updated_at")
+        # is_active / is_deleted are soft-delete state managed by the server
+        # (via the DELETE endpoint), never set from a client payload.
+        read_only_fields = (
+            "created_by",
+            "workspace",
+            "created_at",
+            "updated_at",
+            "is_active",
+            "is_deleted",
+        )
 
     def get_latest_version(self, obj: Document) -> dict | None:
         latest = obj.versions.order_by("-version_number").first()

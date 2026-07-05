@@ -30,6 +30,18 @@ class DocumentCreateTests(DocumentFlowTestCase):
             ).exists()
         )
 
+    def test_is_deleted_ignored_on_create_and_appears_in_list(self) -> None:
+        # A client cannot create an already-soft-deleted document.
+        resp = self.client_for(self.owner).post(
+            self.documents_url(self.ws),
+            {"title": "Spec", "is_deleted": True, "is_active": False},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201)
+        self.assertFalse(resp.json()["is_deleted"])
+        listing = self.client_for(self.owner).get(self.documents_url(self.ws))
+        self.assertEqual(len(listing.json()), 1)
+
     def test_update_writes_updated_audit(self) -> None:
         doc_id = self.make_document(self.owner, self.ws, title="Draft")
         resp = self.client_for(self.owner).patch(
