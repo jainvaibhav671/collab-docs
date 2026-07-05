@@ -60,6 +60,13 @@ class DocumentViewSet(viewsets.ModelViewSet):
             )
             document.save_new_version(saved_by=self.request.user)
 
+    def perform_update(self, serializer):
+        # Every document update saves the document and snapshots a new version
+        # together; the Document post_save signal writes the audit row in-block.
+        with transaction.atomic():
+            document = serializer.save()
+            document.save_new_version(saved_by=self.request.user)
+
     def perform_destroy(self, instance):
         instance.is_deleted = True
         instance.is_active = False

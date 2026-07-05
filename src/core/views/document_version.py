@@ -34,4 +34,7 @@ class DocumentVersionViewSet(
         except Document.DoesNotExist:
             raise NotFound("Document not found.")
         s3_path = serializer.validated_data.get("s3_path", "")
-        document.save_new_version(s3_path=s3_path, saved_by=self.request.user)
+        content = serializer.validated_data.get("content")
+        document.save_new_version(
+            s3_path=s3_path, saved_by=self.request.user, content=content
+        )

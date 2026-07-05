@@ -42,14 +42,19 @@ class DocumentCreateTests(DocumentFlowTestCase):
         listing = self.client_for(self.owner).get(self.documents_url(self.ws))
         self.assertEqual(len(listing.json()), 1)
 
-    def test_update_writes_updated_audit(self) -> None:
-        doc_id = self.make_document(self.owner, self.ws, title="Draft")
+    def test_update_writes_updated_audit_and_new_version(self) -> None:
+        doc_id = self.make_document(self.owner, self.ws, title="Draft")  # version 1
         resp = self.client_for(self.owner).patch(
             f"{self.documents_url(self.ws)}{doc_id}/",
             {"title": "Final"},
             format="json",
         )
         self.assertEqual(resp.status_code, 200)
+        # every update snapshots a new version...
+        self.assertEqual(
+            DocumentVersion.objects.filter(document_id=doc_id).count(), 2
+        )
+        # ...and the post_save signal records the update audit in the same block
         self.assertTrue(
             AuditLog.objects.filter(
                 model_name="Document",
@@ -57,6 +62,29 @@ class DocumentCreateTests(DocumentFlowTestCase):
                 object_id=doc_id,
             ).exists()
         )
+
+    def test_content_is_snapshotted_per_version(self) -> None:
+        resp = self.client_for(self.owner).post(
+            self.documents_url(self.ws),
+            {"title": "Doc", "content": "v1 text"},
+            format="json",
+        )
+        doc_id = resp.json()["id"]
+        self.assertEqual(
+            DocumentVersion.objects.get(document_id=doc_id, version_number=1).content,
+            "v1 text",
+        )
+        self.client_for(self.owner).patch(
+            f"{self.documents_url(self.ws)}{doc_id}/",
+            {"content": "v2 text"},
+            format="json",
+        )
+        versions = DocumentVersion.objects.filter(document_id=doc_id).order_by(
+            "version_number"
+        )
+        self.assertEqual(versions.count(), 2)
+        self.assertEqual(versions[1].version_number, 2)
+        self.assertEqual(versions[1].content, "v2 text")
 
     def test_soft_delete(self) -> None:
         doc_id = self.make_document(self.owner, self.ws)

@@ -23,6 +23,7 @@ class Document(models.Model):
         primary_key=True, default=uuid.uuid4, editable=False
     )
     title: models.CharField = models.CharField(max_length=255)
+    content: models.TextField = models.TextField(blank=True, default="")
     workspace: models.ForeignKey[Workspace, Workspace] = models.ForeignKey(
         "accounts.Workspace",
         on_delete=models.CASCADE,
@@ -43,7 +44,12 @@ class Document(models.Model):
     is_active: models.BooleanField = models.BooleanField(default=True)
     is_deleted: models.BooleanField = models.BooleanField(default=False)
 
-    def save_new_version(self, s3_path: str = "", saved_by=None) -> DocumentVersion:
+    def save_new_version(
+        self,
+        s3_path: str = "",
+        saved_by=None,
+        content: str | None = None,
+    ) -> DocumentVersion:
         from django.db import transaction
 
         with transaction.atomic():
@@ -55,6 +61,8 @@ class Document(models.Model):
                 s3_path=s3_path,
                 version_number=version_number,
                 saved_by=saved_by,
+                # snapshot the document's current content unless one is supplied
+                content=self.content if content is None else content,
             )
 
     def __str__(self):
@@ -121,6 +129,7 @@ class DocumentVersion(models.Model):
         related_name="versions",
     )
     s3_path: models.CharField = models.CharField(max_length=512)
+    content: models.TextField = models.TextField(blank=True, default="")
     version_number: models.PositiveIntegerField = models.PositiveIntegerField()
     saved_by: models.ForeignKey[DjangoUser | None, DjangoUser | None] = models.ForeignKey(
         settings.AUTH_USER_MODEL,
