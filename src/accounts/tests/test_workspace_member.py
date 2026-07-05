@@ -36,6 +36,17 @@ class WorkspaceMemberTests(BaseAPITestCase):
         dup = self._add(self.owner, self.alice)
         self.assertEqual(dup.status_code, 409)
 
+    def test_update_to_duplicate_user_409(self) -> None:
+        self._add(self.owner, self.alice)
+        self._add(self.owner, self.bob)
+        bob_member = WorkspaceMember.objects.get(workspace_id=self.ws_id, user=self.bob)
+        resp = self.client_for(self.owner).patch(
+            f"{self.members_url}{bob_member.id}/",
+            {"user": self.alice.id},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 409)
+
     def test_list_and_role_filter(self) -> None:
         self._add(self.owner, self.alice, role=WorkspaceMember.Role.EDITOR)
         # owner itself is an ADMIN member; filter should separate the roles

@@ -31,6 +31,18 @@ class DocumentMemberTests(DocumentFlowTestCase):
         dup = self._add(self.alice)
         self.assertEqual(dup.status_code, 409)
 
+    def test_update_to_duplicate_user_409(self) -> None:
+        self._add(self.alice)
+        bob = self.make_user(username="bob", email="b@example.com")
+        self._add(bob)
+        bob_member = DocumentMember.objects.get(document_id=self.doc, user=bob)
+        resp = self.client_for(self.owner).patch(
+            f"{self.members_url}{bob_member.id}/",
+            {"user": self.alice.id},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 409)
+
     def test_role_filter(self) -> None:
         self._add(self.alice, role=DocumentMember.Role.VIEWER)
         editors = self.client_for(self.owner).get(

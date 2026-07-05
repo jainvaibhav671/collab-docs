@@ -23,13 +23,25 @@ class WorkspaceMemberViewSet(viewsets.ModelViewSet):
             qs = qs.filter(role__in=roles)
         return qs
 
+    DUPLICATE_DETAIL = "This user is already a member of the workspace."
+
     def create(self, request, *args, **kwargs):
         try:
             return super().create(request, *args, **kwargs)
         except IntegrityError:
             # Unique constraint on (workspace, user) — the user is already a member.
             return Response(
-                {"detail": "This user is already a member of the workspace."},
+                {"detail": self.DUPLICATE_DETAIL},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+    def update(self, request, *args, **kwargs):
+        try:
+            return super().update(request, *args, **kwargs)
+        except IntegrityError:
+            # Re-pointing a membership at an already-member user hits the same constraint.
+            return Response(
+                {"detail": self.DUPLICATE_DETAIL},
                 status=status.HTTP_409_CONFLICT,
             )
 
