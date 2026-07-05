@@ -3,7 +3,7 @@ from __future__ import annotations
 from rest_framework import viewsets
 
 from accounts.models import UserInvitation
-from core.serializers import UserInvitationSerializer
+from accounts.serializers import UserInvitationSerializer
 
 
 class UserInvitationViewSet(viewsets.ModelViewSet):

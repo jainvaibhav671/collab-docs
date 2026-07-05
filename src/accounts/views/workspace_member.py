@@ -5,8 +5,8 @@ from rest_framework import status, viewsets
 from rest_framework.response import Response
 
 from accounts.models import WorkspaceMember
+from accounts.serializers import WorkspaceMemberSerializer
 from core.permissions import IsWorkspaceOwnerOrAdmin
-from core.serializers import WorkspaceMemberSerializer
 
 
 class WorkspaceMemberViewSet(viewsets.ModelViewSet):

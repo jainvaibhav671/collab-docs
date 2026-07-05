@@ -3,6 +3,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_nested.routers import NestedDefaultRouter
 
+from accounts.urls import router as accounts_router
 from core.views import (
     AuditLogViewSet,
     CommentViewSet,
@@ -13,31 +14,29 @@ from core.views import (
     RegisterView,
     TagViewSet,
     UserDataViewSet,
-    UserInvitationViewSet,
-    WorkspaceMemberViewSet,
-    WorkspaceViewSet,
 )
 
 router = DefaultRouter()
-router.register("workspaces", WorkspaceViewSet, basename="workspace")
 router.register("tags", TagViewSet, basename="tag")
 router.register("audit-logs", AuditLogViewSet, basename="auditlog")
-router.register("invitations", UserInvitationViewSet, basename="invitation")
 
-workspaces_router = NestedDefaultRouter(router, "workspaces", lookup="workspace")
-workspaces_router.register("documents", DocumentViewSet, basename="workspace-documents")
-workspaces_router.register(
-    "members", WorkspaceMemberViewSet, basename="workspace-members"
-)
+# Documents are nested under the accounts-owned `workspaces` resource:
+# /workspaces/{workspace_pk}/documents/
+documents_router = NestedDefaultRouter(accounts_router, "workspaces", lookup="workspace")
+documents_router.register("documents", DocumentViewSet, basename="workspace-documents")
 
-documents_router = NestedDefaultRouter(
-    workspaces_router, "documents", lookup="document"
+nested_documents_router = NestedDefaultRouter(
+    documents_router, "documents", lookup="document"
 )
-documents_router.register(
+nested_documents_router.register(
     "versions", DocumentVersionViewSet, basename="document-versions"
 )
-documents_router.register("comments", CommentViewSet, basename="document-comments")
-documents_router.register("members", DocumentMemberViewSet, basename="document-members")
+nested_documents_router.register(
+    "comments", CommentViewSet, basename="document-comments"
+)
+nested_documents_router.register(
+    "members", DocumentMemberViewSet, basename="document-members"
+)
 
 me_view = UserDataViewSet.as_view(
     {"get": "retrieve", "put": "update", "patch": "partial_update"}
@@ -54,6 +53,6 @@ urlpatterns = [
     ),
     path("me/", me_view, name="me"),
     path("", include(router.urls)),
-    path("", include(workspaces_router.urls)),
     path("", include(documents_router.urls)),
+    path("", include(nested_documents_router.urls)),
 ]
