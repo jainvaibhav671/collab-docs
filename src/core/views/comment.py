@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 
+from collab_docs.schema import DOCUMENT_PK, WORKSPACE_PK
 from core.models import Comment
 from core.permissions import HasDocumentAccess
 from core.serializers import CommentSerializer
 
 
+@extend_schema(parameters=[WORKSPACE_PK, DOCUMENT_PK])
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
     queryset = Comment.objects.filter(

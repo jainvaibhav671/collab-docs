@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 from django.db import IntegrityError
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 
 from accounts.models import WorkspaceMember
 from accounts.permissions import IsWorkspaceOwnerOrAdmin
 from accounts.serializers import WorkspaceMemberSerializer
+from collab_docs.schema import WORKSPACE_PK
 
 
+@extend_schema(parameters=[WORKSPACE_PK])
 class WorkspaceMemberViewSet(viewsets.ModelViewSet):
     serializer_class = WorkspaceMemberSerializer
     queryset = WorkspaceMember.objects.select_related("user", "workspace")

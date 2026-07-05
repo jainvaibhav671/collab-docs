@@ -2,16 +2,19 @@ from __future__ import annotations
 
 from django.db import transaction
 from django.db.models import Count, Q
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from accounts.permissions import IsWorkspaceMember
+from collab_docs.schema import WORKSPACE_PK
 from core.models import Document, Tag
 from core.serializers import DocumentSerializer, TagSerializer
 
 
+@extend_schema(parameters=[WORKSPACE_PK])
 class DocumentViewSet(viewsets.ModelViewSet):
     serializer_class = DocumentSerializer
     queryset = Document.objects.filter(is_deleted=False).select_related(

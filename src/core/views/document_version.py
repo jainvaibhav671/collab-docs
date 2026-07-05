@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.exceptions import NotFound
 
+from collab_docs.schema import DOCUMENT_PK, WORKSPACE_PK
 from core.models import Document, DocumentVersion
 from core.permissions import HasDocumentAccess
 from core.serializers import DocumentVersionSerializer
 
 
+@extend_schema(parameters=[WORKSPACE_PK, DOCUMENT_PK])
 class DocumentVersionViewSet(
     viewsets.GenericViewSet,
     mixins.CreateModelMixin,
