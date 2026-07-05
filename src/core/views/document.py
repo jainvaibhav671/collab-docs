@@ -11,7 +11,12 @@ from rest_framework.response import Response
 from accounts.permissions import IsWorkspaceMember
 from collab_docs.schema import WORKSPACE_PK
 from core.models import Document, Tag
-from core.serializers import DocumentSerializer, TagSerializer
+from core.serializers import (
+    AssignTagsSerializer,
+    DocumentSerializer,
+    DocumentSummarySerializer,
+    TagSerializer,
+)
 
 
 @extend_schema(parameters=[WORKSPACE_PK])
@@ -60,6 +65,7 @@ class DocumentViewSet(viewsets.ModelViewSet):
         instance.is_active = False
         instance.save()
 
+    @extend_schema(responses=DocumentSummarySerializer)
     @action(detail=True, methods=["get"])
     def summary(self, request: Request, **kwargs) -> Response:
         document = self.get_object()
@@ -78,6 +84,12 @@ class DocumentViewSet(viewsets.ModelViewSet):
             }
         )
 
+    @extend_schema(methods=["GET"], responses=TagSerializer(many=True))
+    @extend_schema(
+        methods=["POST"],
+        request=AssignTagsSerializer,
+        responses=TagSerializer(many=True),
+    )
     @action(detail=True, methods=["get", "post"])
     def tags(self, request: Request, **kwargs) -> Response:
         document = self.get_object()
