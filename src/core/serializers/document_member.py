@@ -11,4 +11,4 @@ class DocumentMemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = DocumentMember
         fields = "__all__"
-        read_only_fields = ("joined_at",)
+        read_only_fields = ("joined_at", "document")

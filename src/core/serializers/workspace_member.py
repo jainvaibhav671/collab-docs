@@ -11,4 +11,4 @@ class WorkspaceMemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = WorkspaceMember
         fields = "__all__"
-        read_only_fields = ("joined_at",)
+        read_only_fields = ("joined_at", "workspace")

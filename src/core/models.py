@@ -12,6 +12,9 @@ if TYPE_CHECKING:
 
 class UserData(models.Model):
 
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     user: models.OneToOneField[DjangoUser, DjangoUser] = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -52,7 +55,9 @@ class UserInvitation(models.Model):
         ACCEPTED = "ACCEPTED", "Accepted"
         REVOKED = "REVOKED", "Revoked"
 
-    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     email: models.EmailField = models.EmailField(null=True, blank=True)
     user: models.ForeignKey[DjangoUser | None, DjangoUser | None] = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -89,7 +94,9 @@ class WorkspaceMember(models.Model):
         COMMENT = "COMMENT", "Comment"
         ADMIN = "ADMIN", "Admin"
 
-    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     workspace: models.ForeignKey[Workspace, Workspace] = models.ForeignKey(
         Workspace,
         on_delete=models.CASCADE,
@@ -185,7 +192,9 @@ class DocumentMember(models.Model):
         EDITOR = "EDITOR", "Editor"
         COMMENT = "COMMENT", "Comment"
 
-    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     document: models.ForeignKey[Document, Document] = models.ForeignKey(
         Document,
         on_delete=models.CASCADE,
@@ -226,7 +235,9 @@ class DocumentMember(models.Model):
 
 class DocumentVersion(models.Model):
 
-    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     document: models.ForeignKey[Document, Document] = models.ForeignKey(
         Document,
         on_delete=models.CASCADE,
@@ -266,7 +277,9 @@ class Comment(models.Model):
         ACTIVE = "ACTIVE", "Active"
         RESOLVED = "RESOLVED", "Resolved"
 
-    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     document: models.ForeignKey[Document, Document] = models.ForeignKey(
         Document,
         on_delete=models.CASCADE,
@@ -298,7 +311,9 @@ class Comment(models.Model):
 
 class Tag(models.Model):
 
-    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     name: models.CharField = models.CharField(max_length=50, unique=True)
     documents: models.ManyToManyField[Document, Document] = models.ManyToManyField(
         Document,
@@ -315,7 +330,9 @@ class AuditLog(models.Model):
         CREATED = "created", "Created"
         UPDATED = "updated", "Updated"
 
-    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    id: models.UUIDField = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
     actor: models.ForeignKey[DjangoUser | None, DjangoUser | None] = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

@@ -16,3 +16,10 @@ class UserInvitationSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+    def validate(self, attrs):
+        if not attrs.get("email") and not attrs.get("user"):
+            raise serializers.ValidationError(
+                "An invitation must target either an email or an existing user."
+            )
+        return attrs

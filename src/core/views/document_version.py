@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from rest_framework import mixins, viewsets
+from rest_framework.exceptions import NotFound
 
 from core.models import Document, DocumentVersion
 from core.permissions import HasDocumentAccess
@@ -14,7 +15,7 @@ class DocumentVersionViewSet(
     mixins.ListModelMixin,
 ):
     serializer_class = DocumentVersionSerializer
-    queryset = DocumentVersion.objects.all()
+    queryset = DocumentVersion.objects.select_related("document", "saved_by")
     permission_classes = [HasDocumentAccess]
 
     def get_queryset(self):
@@ -25,6 +26,9 @@ class DocumentVersionViewSet(
         return qs
 
     def perform_create(self, serializer):
-        document = Document.objects.get(pk=self.kwargs["document_pk"])
+        try:
+            document = Document.objects.get(pk=self.kwargs["document_pk"])
+        except Document.DoesNotExist:
+            raise NotFound("Document not found.")
         s3_path = serializer.validated_data.get("s3_path", "")
         document.save_new_version(s3_path=s3_path, saved_by=self.request.user)

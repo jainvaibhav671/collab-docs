@@ -11,7 +11,7 @@ class DocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Document
         fields = "__all__"
-        read_only_fields = ("created_by", "created_at", "updated_at")
+        read_only_fields = ("created_by", "workspace", "created_at", "updated_at")
 
     def get_latest_version(self, obj: Document) -> dict | None:
         latest = obj.versions.order_by("-version_number").first()

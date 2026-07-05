@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from rest_framework import viewsets
+from django.db import IntegrityError
+from rest_framework import status, viewsets
+from rest_framework.response import Response
 
 from core.models import WorkspaceMember
 from core.permissions import IsWorkspaceOwnerOrAdmin
@@ -9,7 +11,7 @@ from core.serializers import WorkspaceMemberSerializer
 
 class WorkspaceMemberViewSet(viewsets.ModelViewSet):
     serializer_class = WorkspaceMemberSerializer
-    queryset = WorkspaceMember.objects.all()
+    queryset = WorkspaceMember.objects.select_related("user", "workspace")
     permission_classes = [IsWorkspaceOwnerOrAdmin]
 
     def get_queryset(self):
@@ -17,7 +19,19 @@ class WorkspaceMemberViewSet(viewsets.ModelViewSet):
         workspace_pk = self.kwargs.get("workspace_pk")
         if workspace_pk is not None:
             qs = qs.filter(workspace_id=workspace_pk)
+        if roles := self.request.query_params.getlist("role"):
+            qs = qs.filter(role__in=roles)
         return qs
+
+    def create(self, request, *args, **kwargs):
+        try:
+            return super().create(request, *args, **kwargs)
+        except IntegrityError:
+            # Unique constraint on (workspace, user) — the user is already a member.
+            return Response(
+                {"detail": "This user is already a member of the workspace."},
+                status=status.HTTP_409_CONFLICT,
+            )
 
     def perform_create(self, serializer):
         workspace_pk = self.kwargs.get("workspace_pk")
