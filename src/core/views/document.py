@@ -7,13 +7,9 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from core.models import Document, Tag
 from accounts.permissions import IsWorkspaceMember
-from core.serializers import (
-    DocumentSerializer,
-    DocumentVersionSerializer,
-    TagSerializer,
-)
+from core.models import Document, Tag
+from core.serializers import DocumentSerializer, TagSerializer
 
 
 class DocumentViewSet(viewsets.ModelViewSet):
@@ -78,12 +74,6 @@ class DocumentViewSet(viewsets.ModelViewSet):
                 **counts,
             }
         )
-
-    @action(detail=True, methods=["get"])
-    def versions(self, request: Request, **kwargs) -> Response:
-        document = self.get_object()
-        versions = document.versions.select_related("saved_by").all()
-        return Response(DocumentVersionSerializer(versions, many=True).data)
 
     @action(detail=True, methods=["get", "post"])
     def tags(self, request: Request, **kwargs) -> Response:

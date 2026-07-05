@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+from core.models import AuditLog, Document, DocumentVersion
+from core.tests.base import DocumentFlowTestCase
+
+
+class DocumentCreateTests(DocumentFlowTestCase):
+    def setUp(self) -> None:
+        self.owner = self.make_user(username="owner")
+        self.ws = self.make_workspace(self.owner)
+
+    def test_create_makes_initial_version_and_audit(self) -> None:
+        resp = self.client_for(self.owner).post(
+            self.documents_url(self.ws), {"title": "Spec"}, format="json"
+        )
+        self.assertEqual(resp.status_code, 201)
+        doc_id = resp.json()["id"]
+
+        # initial version created inside the same atomic block
+        versions = DocumentVersion.objects.filter(document_id=doc_id)
+        self.assertEqual(versions.count(), 1)
+        self.assertEqual(versions[0].version_number, 1)
+
+        # audit 'created' written by the Document post_save signal
+        self.assertTrue(
+            AuditLog.objects.filter(
+                model_name="Document",
+                action=AuditLog.Action.CREATED,
+                object_id=doc_id,
+            ).exists()
+        )
+
+    def test_update_writes_updated_audit(self) -> None:
+        doc_id = self.make_document(self.owner, self.ws, title="Draft")
+        resp = self.client_for(self.owner).patch(
+            f"{self.documents_url(self.ws)}{doc_id}/",
+            {"title": "Final"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(
+            AuditLog.objects.filter(
+                model_name="Document",
+                action=AuditLog.Action.UPDATED,
+                object_id=doc_id,
+            ).exists()
+        )
+
+    def test_soft_delete(self) -> None:
+        doc_id = self.make_document(self.owner, self.ws)
+        resp = self.client_for(self.owner).delete(
+            f"{self.documents_url(self.ws)}{doc_id}/"
+        )
+        self.assertEqual(resp.status_code, 204)
+        self.assertTrue(Document.objects.get(id=doc_id).is_deleted)
+        listing = self.client_for(self.owner).get(self.documents_url(self.ws))
+        self.assertEqual(len(listing.json()), 0)
+
+
+class DocumentFilterTests(DocumentFlowTestCase):
+    def setUp(self) -> None:
+        self.owner = self.make_user(username="owner")
+        self.ws = self.make_workspace(self.owner)
+        self.make_document(self.owner, self.ws, title="Roadmap Spec")
+        self.make_document(self.owner, self.ws, title="Meeting Notes")
+
+    def test_title_icontains(self) -> None:
+        resp = self.client_for(self.owner).get(
+            self.documents_url(self.ws), {"title": "spec"}
+        )
+        self.assertEqual(len(resp.json()), 1)
+
+    def test_status_in(self) -> None:
+        resp = self.client_for(self.owner).get(
+            self.documents_url(self.ws), {"status": "DRAFT"}
+        )
+        self.assertEqual(len(resp.json()), 2)
+        resp = self.client_for(self.owner).get(
+            self.documents_url(self.ws), {"status": "ARCHIVED"}
+        )
+        self.assertEqual(len(resp.json()), 0)
+
+    def test_q_or_search_matches_title_or_username(self) -> None:
+        # matches by title
+        by_title = self.client_for(self.owner).get(
+            self.documents_url(self.ws), {"search": "roadmap"}
+        )
+        self.assertEqual(len(by_title.json()), 1)
+        # matches every doc by the creator's username
+        by_user = self.client_for(self.owner).get(
+            self.documents_url(self.ws), {"search": "owner"}
+        )
+        self.assertEqual(len(by_user.json()), 2)
+
+
+class DocumentActionTests(DocumentFlowTestCase):
+    def setUp(self) -> None:
+        self.owner = self.make_user(username="owner")
+        self.ws = self.make_workspace(self.owner)
+        self.doc = self.make_document(self.owner, self.ws, title="Spec")
+
+    def test_summary_counts(self) -> None:
+        resp = self.client_for(self.owner).get(
+            f"{self.documents_url(self.ws)}{self.doc}/summary/"
+        )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body["version_count"], 1)
+        self.assertEqual(body["comment_count"], 0)
+        self.assertEqual(body["tag_count"], 0)
+
+    def test_versions_action(self) -> None:
+        resp = self.client_for(self.owner).get(
+            f"{self.documents_url(self.ws)}{self.doc}/versions/"
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.json()), 1)
