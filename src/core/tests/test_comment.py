@@ -35,6 +35,13 @@ class CommentTests(DocumentFlowTestCase):
         self.assertEqual(len(top.json()), 1)
         self.assertEqual(len(top.json()[0]["replies"]), 1)
 
+    def test_create_under_missing_document_404(self) -> None:
+        import uuid
+
+        url = f"{self.documents_url(self.ws)}{uuid.uuid4()}/comments/"
+        resp = self.client_for(self.owner).post(url, {"content": "x"}, format="json")
+        self.assertEqual(resp.status_code, 404)
+
     def test_empty_content_400(self) -> None:
         resp = self.client_for(self.owner).post(
             self.comments_url, {"content": "   "}, format="json"

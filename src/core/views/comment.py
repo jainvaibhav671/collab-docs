@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 
 from collab_docs.schema import DOCUMENT_PK, WORKSPACE_PK
-from core.models import Comment
+from core.models import Comment, Document
 from core.permissions import HasDocumentAccess
 from core.serializers import CommentSerializer
 
@@ -36,7 +37,7 @@ class CommentViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(
-            author=self.request.user,
-            document_id=self.kwargs["document_pk"],
+        document = get_object_or_404(
+            Document, pk=self.kwargs["document_pk"], is_deleted=False
         )
+        serializer.save(author=self.request.user, document=document)

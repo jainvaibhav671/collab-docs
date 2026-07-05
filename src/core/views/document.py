@@ -2,13 +2,20 @@ from __future__ import annotations
 
 from django.db import transaction
 from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from accounts.permissions import IsWorkspaceMember
+from accounts.models import Workspace
+from accounts.permissions import (
+    IsWorkspaceMember,
+    is_workspace_member,
+    is_workspace_owner,
+)
 from collab_docs.schema import WORKSPACE_PK
 from core.models import Document, Tag
 from core.serializers import (
@@ -51,14 +58,21 @@ class DocumentViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
+        # Validate the parent workspace exists and the user belongs to it before
+        # writing, so a bad/foreign workspace_pk is a clean 404/403 rather than a
+        # FOREIGN KEY IntegrityError at commit.
+        workspace = get_object_or_404(
+            Workspace, pk=self.kwargs["workspace_pk"], is_deleted=False
+        )
+        user = self.request.user
+        if not (is_workspace_owner(user, workspace) or is_workspace_member(user, workspace)):
+            raise PermissionDenied("You are not a member of this workspace.")
+
         # Document row + its initial version are created together; the Document
         # post_save signal writes the AuditLog entry inside this same block.
         with transaction.atomic():
-            document = serializer.save(
-                created_by=self.request.user,
-                workspace_id=self.kwargs["workspace_pk"],
-            )
-            document.save_new_version(saved_by=self.request.user)
+            document = serializer.save(created_by=user, workspace=workspace)
+            document.save_new_version(saved_by=user)
 
     def perform_update(self, serializer):
         # Every document update saves the document and snapshots a new version

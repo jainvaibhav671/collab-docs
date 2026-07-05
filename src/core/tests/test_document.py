@@ -1,7 +1,27 @@
 from __future__ import annotations
 
+import uuid
+
 from core.models import AuditLog, Document, DocumentVersion
 from core.tests.base import DocumentFlowTestCase
+
+
+class DocumentParentValidationTests(DocumentFlowTestCase):
+    def setUp(self) -> None:
+        self.owner = self.make_user(username="owner")
+        self.outsider = self.make_user(username="outsider", email="o@example.com")
+        self.ws = self.make_workspace(self.owner)
+
+    def test_create_under_missing_workspace_404(self) -> None:
+        url = f"/api/workspaces/{uuid.uuid4()}/documents/"
+        resp = self.client_for(self.owner).post(url, {"title": "X"}, format="json")
+        self.assertEqual(resp.status_code, 404)
+
+    def test_create_in_foreign_workspace_403(self) -> None:
+        resp = self.client_for(self.outsider).post(
+            self.documents_url(self.ws), {"title": "X"}, format="json"
+        )
+        self.assertEqual(resp.status_code, 403)
 
 
 class DocumentCreateTests(DocumentFlowTestCase):

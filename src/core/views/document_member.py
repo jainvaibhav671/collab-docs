@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from django.db import IntegrityError
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 
 from collab_docs.schema import DOCUMENT_PK, WORKSPACE_PK
-from core.models import DocumentMember
+from core.models import Document, DocumentMember
 from core.permissions import HasDocumentAccess
 from core.serializers import DocumentMemberSerializer
 
@@ -49,4 +50,7 @@ class DocumentMemberViewSet(viewsets.ModelViewSet):
             )
 
     def perform_create(self, serializer):
-        serializer.save(document_id=self.kwargs["document_pk"])
+        document = get_object_or_404(
+            Document, pk=self.kwargs["document_pk"], is_deleted=False
+        )
+        serializer.save(document=document)
