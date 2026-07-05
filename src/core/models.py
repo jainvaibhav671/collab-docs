@@ -45,6 +45,42 @@ class Workspace(models.Model):
         return self.name
 
 
+class UserInvitation(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        ACCEPTED = "ACCEPTED", "Accepted"
+        REVOKED = "REVOKED", "Revoked"
+
+    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    email: models.EmailField = models.EmailField(null=True, blank=True)
+    user: models.ForeignKey[DjangoUser | None, DjangoUser | None] = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invitations",
+    )
+    invited_by: models.ForeignKey[DjangoUser, DjangoUser] = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sent_invitations",
+    )
+    invite_code: models.UUIDField = models.UUIDField(
+        default=uuid.uuid4, unique=True, editable=False
+    )
+    status: models.CharField = models.CharField(
+        max_length=10,
+        choices=Status,
+        default=Status.PENDING,
+    )
+    created_at: models.DateTimeField = models.DateTimeField(auto_now_add=True)
+    updated_at: models.DateTimeField = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.email or str(self.user)
+
+
 class WorkspaceMember(models.Model):
 
     class Role(models.TextChoices):
@@ -52,11 +88,6 @@ class WorkspaceMember(models.Model):
         EDITOR = "EDITOR", "Editor"
         COMMENT = "COMMENT", "Comment"
         ADMIN = "ADMIN", "Admin"
-
-    class InvitationStatus(models.TextChoices):
-        PENDING = "PENDING", "Pending"
-        ACCEPTED = "ACCEPTED", "Accepted"
-        REVOKED = "REVOKED", "Revoked"
 
     id: models.BigAutoField = models.BigAutoField(primary_key=True)
     workspace: models.ForeignKey[Workspace, Workspace] = models.ForeignKey(
@@ -77,20 +108,12 @@ class WorkspaceMember(models.Model):
         default=Role.VIEWER,
     )
     joined_at: models.DateTimeField = models.DateTimeField(auto_now_add=True)
-    invited_by: models.ForeignKey[DjangoUser | None, DjangoUser | None] = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+    invitation: models.ForeignKey[UserInvitation | None, UserInvitation | None] = models.ForeignKey(
+        UserInvitation,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="sent_invitations",
-    )
-    invite_code: models.UUIDField = models.UUIDField(
-        default=uuid.uuid4, unique=True, editable=False
-    )
-    invitation_status: models.CharField = models.CharField(
-        max_length=10,
-        choices=InvitationStatus,
-        default=InvitationStatus.PENDING,
+        related_name="workspace_members",
     )
 
     class Meta:
@@ -152,6 +175,52 @@ class Document(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class DocumentMember(models.Model):
+
+    class Role(models.TextChoices):
+        VIEWER = "VIEWER", "Viewer"
+        EDITOR = "EDITOR", "Editor"
+        COMMENT = "COMMENT", "Comment"
+
+    id: models.BigAutoField = models.BigAutoField(primary_key=True)
+    document: models.ForeignKey[Document, Document] = models.ForeignKey(
+        Document,
+        on_delete=models.CASCADE,
+        related_name="members",
+    )
+    user: models.ForeignKey[DjangoUser | None, DjangoUser | None] = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="document_memberships",
+    )
+    invitation: models.ForeignKey[UserInvitation | None, UserInvitation | None] = models.ForeignKey(
+        UserInvitation,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="document_members",
+    )
+    role: models.CharField = models.CharField(
+        max_length=10,
+        choices=Role,
+        default=Role.VIEWER,
+    )
+    joined_at: models.DateTimeField = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["document", "user"],
+                name="unique_document_member",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} on {self.document}" if self.user else f"Invited to {self.document}"
 
 
 class DocumentVersion(models.Model):

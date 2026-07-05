@@ -30,5 +30,4 @@ def create_owner_membership(sender, instance, created, **kwargs):
             workspace=instance,
             user=instance.owner,
             role=WorkspaceMember.Role.ADMIN,
-            invitation_status=WorkspaceMember.InvitationStatus.ACCEPTED,
         )
