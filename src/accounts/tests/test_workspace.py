@@ -34,23 +34,23 @@ class WorkspaceCreateTests(BaseAPITestCase):
             ).exists()
         )
 
-    def test_duplicate_workspace_per_owner_400(self) -> None:
-        self.client.post(WORKSPACES_URL, {"name": "First"}, format="json")
-        resp = self.client.post(WORKSPACES_URL, {"name": "Second"}, format="json")
-        self.assertEqual(resp.status_code, 400)
+    def test_can_own_multiple_workspaces(self) -> None:
+        r1 = self.client.post(WORKSPACES_URL, {"name": "First"}, format="json")
+        r2 = self.client.post(WORKSPACES_URL, {"name": "Second"}, format="json")
+        self.assertEqual(r1.status_code, 201)
+        self.assertEqual(r2.status_code, 201)
+        self.assertEqual(Workspace.objects.filter(owner=self.user).count(), 2)
 
-    def test_recreate_after_soft_delete_rolls_back_409(self) -> None:
-        # own a workspace, soft-delete it (row + owner FK remain), then re-create:
-        # the atomic block hits the owner OneToOne constraint and must roll back.
-        first = self.client.post(WORKSPACES_URL, {"name": "W1"}, format="json")
-        self.client.delete(f"{WORKSPACES_URL}{first.json()['id']}/")
-
+    def test_duplicate_active_name_rolls_back_409(self) -> None:
+        # Same-name active workspace violates the (owner, name) constraint inside
+        # the atomic block, so the whole transaction must roll back.
+        self.client.post(WORKSPACES_URL, {"name": "Acme"}, format="json")
         before = (
             Workspace.objects.count(),
             WorkspaceMember.objects.count(),
             AuditLog.objects.count(),
         )
-        resp = self.client.post(WORKSPACES_URL, {"name": "W2"}, format="json")
+        resp = self.client.post(WORKSPACES_URL, {"name": "Acme"}, format="json")
         self.assertEqual(resp.status_code, 409)
         after = (
             Workspace.objects.count(),
@@ -58,6 +58,12 @@ class WorkspaceCreateTests(BaseAPITestCase):
             AuditLog.objects.count(),
         )
         self.assertEqual(before, after)  # nothing partially written
+
+    def test_reuse_name_after_soft_delete(self) -> None:
+        first = self.client.post(WORKSPACES_URL, {"name": "Acme"}, format="json")
+        self.client.delete(f"{WORKSPACES_URL}{first.json()['id']}/")
+        again = self.client.post(WORKSPACES_URL, {"name": "Acme"}, format="json")
+        self.assertEqual(again.status_code, 201)  # soft-deleted name is free again
 
     def test_create_requires_auth(self) -> None:
         self.client.credentials()  # drop the token

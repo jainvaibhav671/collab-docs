@@ -34,15 +34,26 @@ class Workspace(models.Model):
         primary_key=True, default=uuid.uuid4, editable=False
     )
     name: models.CharField = models.CharField(max_length=255)
-    owner: models.OneToOneField[DjangoUser, DjangoUser] = models.OneToOneField(
+    owner: models.ForeignKey[DjangoUser, DjangoUser] = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="owned_workspace",
+        related_name="owned_workspaces",
     )
     is_active: models.BooleanField = models.BooleanField(default=True)
     created_at: models.DateTimeField = models.DateTimeField(auto_now_add=True)
     updated_at: models.DateTimeField = models.DateTimeField(auto_now=True)
     is_deleted: models.BooleanField = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            # A user may own many workspaces, but not two active ones with the
+            # same name (soft-deleted names can be reused).
+            models.UniqueConstraint(
+                fields=["owner", "name"],
+                condition=models.Q(is_deleted=False),
+                name="unique_active_workspace_name_per_owner",
+            ),
+        ]
 
     def __str__(self):
         return self.name

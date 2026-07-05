@@ -43,9 +43,9 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
             return super().create(request, *args, **kwargs)
         except IntegrityError:
             # The atomic block below has fully rolled back — no workspace,
-            # member, or audit row was persisted. Each user may own one workspace.
+            # member, or audit row was persisted. Names must be unique per owner.
             return Response(
-                {"detail": "You already own a workspace."},
+                {"detail": "You already have an active workspace with this name."},
                 status=status.HTTP_409_CONFLICT,
             )
 
