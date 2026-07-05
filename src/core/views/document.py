@@ -8,7 +8,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.models import Document, Tag
-from core.permissions import IsWorkspaceMember
+from accounts.permissions import IsWorkspaceMember
 from core.serializers import (
     DocumentSerializer,
     DocumentVersionSerializer,

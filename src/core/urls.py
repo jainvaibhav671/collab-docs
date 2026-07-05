@@ -10,10 +10,7 @@ from core.views import (
     DocumentMemberViewSet,
     DocumentVersionViewSet,
     DocumentViewSet,
-    LoginView,
-    RegisterView,
     TagViewSet,
-    UserDataViewSet,
 )
 
 router = DefaultRouter()
@@ -38,20 +35,13 @@ nested_documents_router.register(
     "members", DocumentMemberViewSet, basename="document-members"
 )
 
-me_view = UserDataViewSet.as_view(
-    {"get": "retrieve", "put": "update", "patch": "partial_update"}
-)
-
 urlpatterns = [
-    path("auth/register/", RegisterView.as_view(), name="auth-register"),
-    path("auth/login/", LoginView.as_view(), name="auth-login"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "docs/",
         SpectacularSwaggerView.as_view(url_name="schema"),
         name="swagger-ui",
     ),
-    path("me/", me_view, name="me"),
     path("", include(router.urls)),
     path("", include(documents_router.urls)),
     path("", include(nested_documents_router.urls)),

@@ -3,7 +3,7 @@ from __future__ import annotations
 from rest_framework import mixins, viewsets
 
 from accounts.models import UserData
-from core.serializers import UserDataSerializer
+from accounts.serializers import UserDataSerializer
 
 
 class UserDataViewSet(

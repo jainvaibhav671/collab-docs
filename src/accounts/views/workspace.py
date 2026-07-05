@@ -9,8 +9,8 @@ from rest_framework.response import Response
 
 from accounts.models import Workspace, WorkspaceMember
 from accounts.serializers import WorkspaceSerializer
+from accounts.permissions import IsWorkspaceOwner
 from core.models import AuditLog
-from core.permissions import IsWorkspaceOwner
 
 
 class WorkspaceViewSet(viewsets.ModelViewSet):

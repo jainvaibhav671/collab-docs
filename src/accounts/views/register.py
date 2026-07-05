@@ -2,7 +2,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.serializers.register import RegisterSerializer
+from accounts.serializers.register import RegisterSerializer
 
 
 class RegisterView(generics.CreateAPIView):
