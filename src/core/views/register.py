@@ -2,7 +2,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from auth.serializers.register import RegisterSerializer
+from core.serializers.register import RegisterSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -16,7 +16,7 @@ class RegisterView(generics.CreateAPIView):
         user = serializer.save()
         refresh = RefreshToken.for_user(user)
         response = Response(
-            {"username": user.username, "role": user.profile.role},
+            {"username": user.username, "phone": user.profile.phone},
             status=status.HTTP_201_CREATED,
         )
         response.set_cookie(

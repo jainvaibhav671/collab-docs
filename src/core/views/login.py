@@ -3,7 +3,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from auth.serializers.login import LoginSerializer
+from core.serializers.login import LoginSerializer
 
 
 class LoginView(generics.GenericAPIView):

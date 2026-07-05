@@ -2,4 +2,8 @@
 .sl
 .git
 
+*.sqlite3
+
+.mypy_cache
+.ruff_cache
 **/__pycache__
