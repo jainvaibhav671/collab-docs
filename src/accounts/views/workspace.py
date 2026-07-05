@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -19,7 +19,14 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
     permission_classes = [IsWorkspaceOwner]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        # Only workspaces the user owns or is a member of are visible.
+        user = self.request.user
+        qs = (
+            super()
+            .get_queryset()
+            .filter(Q(owner=user) | Q(members__user=user))
+            .distinct()
+        )
         params = self.request.query_params
         if name := params.get("name"):
             qs = qs.filter(name__icontains=name)

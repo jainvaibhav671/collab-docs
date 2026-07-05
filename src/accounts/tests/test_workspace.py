@@ -87,11 +87,18 @@ class WorkspaceListFilterTests(BaseAPITestCase):
 class WorkspacePermissionTests(BaseAPITestCase):
     def setUp(self) -> None:
         self.owner = self.make_user(username="owner")
-        self.other = self.make_user(username="other", email="o@example.com")
+        self.member = self.make_user(username="member", email="m@example.com")
+        self.outsider = self.make_user(username="outsider", email="o@example.com")
         resp = self.client_for(self.owner).post(
             WORKSPACES_URL, {"name": "Acme"}, format="json"
         )
         self.ws_id = resp.json()["id"]
+        # add `member` as a (non-admin) workspace member
+        self.client_for(self.owner).post(
+            f"{WORKSPACES_URL}{self.ws_id}/members/",
+            {"user": self.member.id, "role": WorkspaceMember.Role.VIEWER},
+            format="json",
+        )
 
     def test_owner_can_update(self) -> None:
         resp = self.client_for(self.owner).patch(
@@ -99,11 +106,21 @@ class WorkspacePermissionTests(BaseAPITestCase):
         )
         self.assertEqual(resp.status_code, 200)
 
-    def test_non_owner_cannot_update(self) -> None:
-        resp = self.client_for(self.other).patch(
+    def test_member_can_see_but_not_update(self) -> None:
+        # a member sees the workspace in their list but cannot mutate it
+        listing = self.client_for(self.member).get(WORKSPACES_URL)
+        self.assertEqual(len(listing.json()), 1)
+        resp = self.client_for(self.member).patch(
             f"{WORKSPACES_URL}{self.ws_id}/", {"name": "Hijack"}, format="json"
         )
         self.assertEqual(resp.status_code, 403)
+
+    def test_outsider_cannot_see_or_reach(self) -> None:
+        # a non-member sees nothing and the workspace is out of scope -> 404
+        listing = self.client_for(self.outsider).get(WORKSPACES_URL)
+        self.assertEqual(len(listing.json()), 0)
+        resp = self.client_for(self.outsider).get(f"{WORKSPACES_URL}{self.ws_id}/")
+        self.assertEqual(resp.status_code, 404)
 
     def test_soft_delete_removes_from_list(self) -> None:
         resp = self.client_for(self.owner).delete(f"{WORKSPACES_URL}{self.ws_id}/")
