@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count
-from rest_framework import viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -30,6 +30,17 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
         if created_before := params.get("created_before"):
             qs = qs.filter(created_at__lte=created_before)
         return qs
+
+    def create(self, request, *args, **kwargs):
+        try:
+            return super().create(request, *args, **kwargs)
+        except IntegrityError:
+            # The atomic block below has fully rolled back — no workspace,
+            # member, or audit row was persisted. Each user may own one workspace.
+            return Response(
+                {"detail": "You already own a workspace."},
+                status=status.HTTP_409_CONFLICT,
+            )
 
     def perform_create(self, serializer):
         # Workspace creation and the owner's ADMIN membership must succeed or

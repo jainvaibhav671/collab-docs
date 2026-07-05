@@ -39,6 +39,26 @@ class WorkspaceCreateTests(BaseAPITestCase):
         resp = self.client.post(WORKSPACES_URL, {"name": "Second"}, format="json")
         self.assertEqual(resp.status_code, 400)
 
+    def test_recreate_after_soft_delete_rolls_back_409(self) -> None:
+        # own a workspace, soft-delete it (row + owner FK remain), then re-create:
+        # the atomic block hits the owner OneToOne constraint and must roll back.
+        first = self.client.post(WORKSPACES_URL, {"name": "W1"}, format="json")
+        self.client.delete(f"{WORKSPACES_URL}{first.json()['id']}/")
+
+        before = (
+            Workspace.objects.count(),
+            WorkspaceMember.objects.count(),
+            AuditLog.objects.count(),
+        )
+        resp = self.client.post(WORKSPACES_URL, {"name": "W2"}, format="json")
+        self.assertEqual(resp.status_code, 409)
+        after = (
+            Workspace.objects.count(),
+            WorkspaceMember.objects.count(),
+            AuditLog.objects.count(),
+        )
+        self.assertEqual(before, after)  # nothing partially written
+
     def test_create_requires_auth(self) -> None:
         self.client.credentials()  # drop the token
         resp = self.client.post(WORKSPACES_URL, {"name": "NoAuth"}, format="json")
