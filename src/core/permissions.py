@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 
 from rest_framework import permissions
 
-from core.models import DocumentMember, WorkspaceMember
+from accounts.models import WorkspaceMember
+from core.models import DocumentMember
 
 if TYPE_CHECKING:
     from django.db.models import Model

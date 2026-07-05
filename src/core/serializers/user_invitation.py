@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from core.models import UserInvitation
+from accounts.models import UserInvitation
 
 
 class UserInvitationSerializer(serializers.ModelSerializer):

@@ -1,16 +1,7 @@
-from django.contrib.auth import get_user_model
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from core.models import AuditLog, Document, UserData
-
-User = get_user_model()
-
-
-@receiver(post_save, sender=User)
-def create_user_data(sender, instance, created, **kwargs):
-    if created:
-        UserData.objects.create(user=instance)
+from core.models import AuditLog, Document
 
 
 @receiver(post_save, sender=Document)

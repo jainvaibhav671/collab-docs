@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import mixins, viewsets
 
-from core.models import UserData
+from accounts.models import UserData
 from core.serializers import UserDataSerializer
 
 

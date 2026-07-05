@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from core.models import WorkspaceMember
+from accounts.models import WorkspaceMember
 
 
 class WorkspaceMemberSerializer(serializers.ModelSerializer):

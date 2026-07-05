@@ -1,32 +1,13 @@
 from django.contrib import admin
 
 from core.models import (
-    UserData,
-    Workspace,
-    WorkspaceMember,
+    AuditLog,
+    Comment,
     Document,
     DocumentMember,
     DocumentVersion,
-    Comment,
     Tag,
-    AuditLog,
-    UserInvitation,
 )
-
-
-@admin.register(UserData)
-class UserDataAdmin(admin.ModelAdmin):
-    list_display = ("user", "phone", "created_at")
-
-
-@admin.register(Workspace)
-class WorkspaceAdmin(admin.ModelAdmin):
-    list_display = ("name", "owner", "is_active", "created_at")
-
-
-@admin.register(WorkspaceMember)
-class WorkspaceMemberAdmin(admin.ModelAdmin):
-    list_display = ("workspace", "user", "role", "joined_at")
 
 
 @admin.register(Document)
@@ -52,11 +33,6 @@ class CommentAdmin(admin.ModelAdmin):
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin):
     list_display = ("name",)
-
-
-@admin.register(UserInvitation)
-class UserInvitationAdmin(admin.ModelAdmin):
-    list_display = ("email", "user", "invited_by", "status", "created_at")
 
 
 @admin.register(AuditLog)

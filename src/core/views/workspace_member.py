@@ -4,7 +4,7 @@ from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 
-from core.models import WorkspaceMember
+from accounts.models import WorkspaceMember
 from core.permissions import IsWorkspaceOwnerOrAdmin
 from core.serializers import WorkspaceMemberSerializer
 

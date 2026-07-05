@@ -7,7 +7,8 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from core.models import AuditLog, Workspace, WorkspaceMember
+from accounts.models import Workspace, WorkspaceMember
+from core.models import AuditLog
 from core.permissions import IsWorkspaceOwner
 from core.serializers import WorkspaceSerializer
 
