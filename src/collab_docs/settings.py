@@ -65,6 +65,9 @@ SPECTACULAR_SETTINGS = {
     'TITLE': 'Collab Docs API',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    # Emit separate request schemas so read-only fields (id, timestamps,
+    # is_active/is_deleted, nested read-only data) don't appear in request bodies.
+    'COMPONENT_SPLIT_REQUEST': True,
 }
 
 MIDDLEWARE = [
