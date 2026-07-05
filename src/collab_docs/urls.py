@@ -17,8 +17,12 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+from collab_docs.api import api_root
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    # Combined index of every endpoint (wins over the routers' own api-roots).
+    path('api/', api_root, name='api-root'),
     path('api/', include('accounts.urls')),
     path('api/', include('core.urls')),
 ]

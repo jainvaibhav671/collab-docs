@@ -1,10 +1,5 @@
 # Collab Docs
 
-A collaborative document API built with Django REST Framework. Users belong to
-**workspaces**, create **documents** (with versioned history, threaded comments,
-and tags), and manage per-workspace and per-document membership. Every create/update
-is recorded in an **audit log**, and requests are timed by a logging middleware.
-
 ## Architecture
 
 Two Django apps under `src/`:
@@ -21,11 +16,6 @@ workspace-owner permission helper); the dependency is one-directional.
 All primary keys are UUIDs. Enums use `TextChoices`. Cross-app foreign keys use
 string references (`"accounts.Workspace"`).
 
-## Tech stack
-
-Django 6, Django REST Framework, `djangorestframework-simplejwt` (JWT auth),
-`drf-nested-routers` (nested routing), `drf-spectacular` (OpenAPI schema/Swagger),
-SQLite (default). Dependencies are managed with [uv](https://docs.astral.sh/uv/).
 
 ## Setup
 
